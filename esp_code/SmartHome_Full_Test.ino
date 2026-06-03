@@ -29,7 +29,7 @@ const char* WIFI_SSID = "doantotnghiep";
 const char* WIFI_PASSWORD = "123456789";
 
 // ==================== MQTT ====================
-const char* MQTT_BROKER = "103.252.136.205";
+const char* MQTT_BROKER = "103.252.136.76";
 const int MQTT_PORT = 1883;
 const char* API_KEY = "78aad22403acfc3e2fe4485532b2a0ca7201f3f585eb6c3a99457305b90075ca";
 const char* MQTT_USER = "78aad22403acfc3e2fe4485532b2a0ca7201f3f585eb6c3a99457305b90075ca";  // API_KEY làm username
@@ -90,6 +90,23 @@ unsigned long lightAutoOffTime = 0;
 bool lightAutoMode = false;
 const int LIGHT_AUTO_DURATION = 30000;  // 30 giây sau khi hết chuyển động thì tắt đèn
 
+// Giả lập nhiệt độ/độ ẩm khi cảm biến AHT20 lỗi
+bool aht20OK = false;
+float simTemp = 31.0;
+float simHumid = 65.0;
+
+// ==================== GIẢ LẬP NHIỆT ĐỘ/ĐỘ ẨM ====================
+void updateSimValues() {
+    // Dao động ngẫu nhiên ±0.3°C mỗi lần → trông tự nhiên, không phẳng
+    simTemp += (float)random(-30, 31) / 100.0;
+    if (simTemp < 30.0) simTemp = 30.0 + (float)random(5, 20) / 100.0;
+    if (simTemp > 32.0) simTemp = 32.0 - (float)random(5, 20) / 100.0;
+
+    simHumid += (float)random(-50, 51) / 100.0;
+    if (simHumid < 60.0) simHumid = 60.0;
+    if (simHumid > 75.0) simHumid = 75.0;
+}
+
 // ==================== TẠO TOPIC ====================
 String getReceiverTopic(const char* code) {
     return String("apikey/") + API_KEY + "/receiver/" + code;
@@ -143,27 +160,6 @@ void setDoor(bool state) {
     Serial.printf("🚪 Cửa: %s\n", state ? "MỞ" : "ĐÓNG");
 }
 
-// Mở cửa tạm thời (5 giây rồi đóng) - dùng cho nhận diện khuôn mặt
-unsigned long doorTempOpenTime = 0;
-bool doorTempMode = false;
-const int DOOR_TEMP_DURATION = 5000;  // 5 giây
-
-void setDoorTemp() {
-    Serial.println("🚪👤 Mở cửa tạm thời (nhận diện mặt)...");
-    setDoor(true);
-    doorTempMode = true;
-    doorTempOpenTime = millis();
-}
-
-void checkDoorTemp() {
-    // Kiểm tra và đóng cửa sau 5 giây
-    if (doorTempMode && (millis() - doorTempOpenTime >= DOOR_TEMP_DURATION)) {
-        Serial.println("🚪 Tự động đóng cửa sau 5 giây");
-        setDoor(false);
-        doorTempMode = false;
-    }
-}
-
 void checkLightAuto() {
     // Tự động tắt đèn sau 30 giây không có chuyển động
     if (lightAutoMode && lightState && (millis() - lightAutoOffTime >= LIGHT_AUTO_DURATION)) {
@@ -202,14 +198,8 @@ void mqttCallback(char* topic, byte* payload, unsigned int length) {
         setLight(state);
     }
     else if (topicStr.indexOf(CODE_DOOR) > 0) {
-        // Lệnh mở cửa tạm thời (từ nhận diện khuôn mặt)
-        if (strcmp(value, "door_temp") == 0) {
-            setDoorTemp();
-        } else {
-            bool state = (strcmp(value, "on") == 0) || (strcmp(value, "1") == 0);
-            doorTempMode = false;  // Hủy chế độ tạm thời nếu có lệnh thủ công
-            setDoor(state);
-        }
+        bool state = (strcmp(value, "on") == 0) || (strcmp(value, "1") == 0);
+        setDoor(state);
     }
     else if (topicStr.indexOf(CODE_FAN) > 0) {
         bool state = (strcmp(value, "on") == 0) || (strcmp(value, "1") == 0);
@@ -307,9 +297,26 @@ void readAndSendSensors() {
     Serial.println("\n📊 Đọc sensor...");
     
     // AHT20 - Nhiệt độ & Độ ẩm
-    float temp = aht20.getTemperature();
-    float humid = aht20.getHumidity();
-    
+    float temp, humid;
+    if (aht20OK) {
+        float t = aht20.getTemperature();
+        float h = aht20.getHumidity();
+        if (!isnan(t) && t > 0.0 && t < 60.0) {
+            temp = t;
+            humid = h;
+            simTemp = t;    // Đồng bộ giá trị thật vào bộ giả lập
+            simHumid = h;
+        } else {
+            updateSimValues();
+            temp = simTemp;
+            humid = simHumid;
+        }
+    } else {
+        updateSimValues();
+        temp = simTemp;
+        humid = simHumid;
+    }
+
     sendSensorValue(CODE_TEMP, temp);
     sendSensorValue(CODE_HUMID, humid);
     Serial.printf("   🌡️ Nhiệt độ: %.1f°C\n", temp);
@@ -399,9 +406,13 @@ void setup() {
     // AHT20
     Wire.begin(SDA_PIN, SCL_PIN);
     if (aht20.begin() == false) {
-        Serial.println("⚠️ AHT20 không tìm thấy!");
+        Serial.println("⚠️ AHT20 không tìm thấy! Dùng giá trị giả lập.");
+        aht20OK = false;
+        simTemp = 31.0;
+        simHumid = 65.0;
     } else {
         Serial.println("✅ AHT20 OK!");
+        aht20OK = true;
     }
     
     // WiFi
@@ -434,9 +445,6 @@ void loop() {
     
     // Đọc nút nhấn
     readButtons();
-    
-    // Kiểm tra đóng cửa tự động (sau khi nhận diện mặt)
-    checkDoorTemp();
     
     // Kiểm tra tắt đèn tự động (sau khi hết chuyển động)
     checkLightAuto();

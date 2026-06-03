@@ -42,7 +42,6 @@ INSTALLED_APPS = [
     'app',  # Enable the inner app
     'customers',
     'devices',  # Smart home devices
-    'face_recognition',  # Face recognition
     'mqtt',  # MQTT client and scheduler
 ]
 

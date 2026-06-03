@@ -29,9 +29,6 @@ urlpatterns = [
     # Lưu đồ hoạt động phần cứng
     path('hardware-flow/', views.hardware_flow_page, name='hardware_flow'),
     
-    # Lưu đồ thuật toán nhận diện khuôn mặt
-    path('face-recognition-flow/', views.face_recognition_flow_page, name='face_recognition_flow'),
-    
     # Hướng dẫn build hệ thống
     path('guide/web-build/', views.web_build_guide_page, name='web_build_guide'),
     path('guide/esp32-hardware/', views.esp32_hardware_guide_page, name='esp32_hardware_guide'),

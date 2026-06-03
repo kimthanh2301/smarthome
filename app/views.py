@@ -45,13 +45,6 @@ def hardware_flow_page(request):
 
 
 @login_required(login_url="/login/")
-def face_recognition_flow_page(request):
-    """Trang lưu đồ thuật toán nhận diện khuôn mặt"""
-    context = {'segment': 'face_recognition_flow'}
-    return render(request, 'face_recognition_flow.html', context)
-
-
-@login_required(login_url="/login/")
 def web_build_guide_page(request):
     """Trang hướng dẫn build hệ thống web"""
     context = {'segment': 'web_build_guide'}

@@ -65,20 +65,24 @@ class DashboardConsumer(AsyncWebsocketConsumer):
         if not device_code or value is None:
             return
         
+        # Normalise to bool
+        is_on = str(value).lower() in ('on', '1', 'true')
+        mqtt_value = 'on' if is_on else 'off'  # ESP32 expects string "on"/"off"
+
         # Update device in database
-        device = await self.update_device_status(device_code, value)
+        device = await self.update_device_status(device_code, is_on)
         
         if device:
-            # Send MQTT command
-            await self.send_mqtt_command(device_code, value)
+            # Send MQTT command with string value ESP32 understands
+            await self.send_mqtt_command(device_code, mqtt_value)
             
-            # Broadcast to group
+            # Broadcast boolean status to WebSocket group
             await self.channel_layer.group_send(
                 self.group_name,
                 {
                     'type': 'device_update',
                     'device_code': device_code,
-                    'status': value,
+                    'status': is_on,
                     'name': device['name'],
                 }
             )

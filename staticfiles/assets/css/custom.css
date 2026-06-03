@@ -1,0 +1,185 @@
+/* ========================================================
+   SMART HOME - CUSTOM THEME (Sky Blue / Slate)
+   Overrides Volt Bootstrap theme colors
+======================================================== */
+
+/* --- SIDEBAR: dark slate (khác với navy gốc #262B40) --- */
+.sidebar {
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%) !important;
+}
+.bg-primary {
+    background-color: #0f172a !important;
+}
+:root {
+    --bs-primary: #0f172a;
+}
+
+/* Sidebar nav links */
+.sidebar .nav-link,
+.sidebar .nav-link span,
+.sidebar .nav-link .sidebar-icon {
+    color: #cbd5e1 !important;
+}
+.sidebar .nav-link:hover,
+.sidebar .nav-item.active > .nav-link {
+    color: #38bdf8 !important;
+    background: rgba(56, 189, 248, 0.1) !important;
+    border-radius: 8px;
+}
+.sidebar .nav-item.active > .nav-link span {
+    color: #38bdf8 !important;
+}
+
+/* Sidebar collapse arrow */
+.link-arrow { color: #64748b !important; }
+
+/* --- TOPBAR / NAVBAR --- */
+.navbar-theme-primary {
+    background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%) !important;
+}
+
+/* --- BODY BACKGROUND --- */
+body {
+    background-color: #f1f5f9 !important;
+}
+
+/* --- BUTTONS: primary color → sky blue --- */
+.btn-primary {
+    background-color: #0ea5e9 !important;
+    border-color: #0ea5e9 !important;
+    color: #fff !important;
+}
+.btn-primary:hover {
+    background-color: #0284c7 !important;
+    border-color: #0284c7 !important;
+}
+.btn-outline-primary {
+    color: #0ea5e9 !important;
+    border-color: #0ea5e9 !important;
+}
+.btn-outline-primary:hover {
+    background-color: #0ea5e9 !important;
+    color: #fff !important;
+}
+
+/* --- TEXT PRIMARY --- */
+.text-primary { color: #0ea5e9 !important; }
+a { color: #0ea5e9; }
+a:hover { color: #0284c7; }
+
+/* --- SPINNER --- */
+.spinner-border.text-primary { color: #0ea5e9 !important; }
+
+/* ========================================================
+   DASHBOARD SPECIFIC
+======================================================== */
+
+/* Stats mini-cards */
+.stat-card {
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+    border-radius: 12px;
+    color: #fff;
+    padding: 1rem 1.25rem;
+}
+.stat-card.stat-green {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+.stat-card.stat-violet {
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+}
+.stat-card.stat-amber {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+.stat-card .stat-number {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+}
+.stat-card .stat-label {
+    font-size: 0.8rem;
+    opacity: 0.85;
+    margin-top: 0.25rem;
+}
+.stat-card .stat-icon {
+    font-size: 1.8rem;
+    opacity: 0.35;
+}
+
+/* Section header */
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+}
+.section-header::before {
+    content: '';
+    display: block;
+    width: 4px;
+    height: 1.4rem;
+    background: linear-gradient(180deg, #0ea5e9, #0284c7);
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+.section-header h5 {
+    margin: 0;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+/* Relay cards */
+.relay-on {
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%) !important;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.35) !important;
+}
+.relay-off {
+    background: linear-gradient(135deg, #475569 0%, #334155 100%) !important;
+}
+
+/* Sensor value */
+.sensor-value {
+    font-size: 2.2rem !important;
+    font-weight: 800 !important;
+    color: #0ea5e9 !important;
+    transition: transform 0.2s ease;
+}
+.sensor-unit {
+    color: #64748b !important;
+}
+.update-time { color: #94a3b8 !important; }
+
+/* Sensor card icon */
+.sensor-icon-temp  { color: #ef4444 !important; }
+.sensor-icon-humid { color: #3b82f6 !important; }
+.sensor-icon-gas   { color: #f59e0b !important; }
+.sensor-icon-fire  { color: #f97316 !important; }
+.sensor-icon-pir   { color: #8b5cf6 !important; }
+
+/* WS connection badge */
+.ws-connected {
+    background: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
+    color: #065f46 !important;
+    border-color: #6ee7b7 !important;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
+}
+.ws-disconnected {
+    background: linear-gradient(135deg, #fee2e2, #fecaca) !important;
+    color: #7f1d1d !important;
+    border-color: #fca5a5 !important;
+}
+
+/* Cards general */
+.card {
+    border: none !important;
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.08) !important;
+    border-radius: 12px !important;
+}
+.card-header {
+    border-bottom: 1px solid #e2e8f0 !important;
+    background: transparent !important;
+    font-weight: 600;
+}
+
+/* Badges */
+.badge.bg-light.text-success { background: #dcfce7 !important; color: #15803d !important; }
+.badge.bg-light.text-secondary { background: #f1f5f9 !important; color: #64748b !important; }

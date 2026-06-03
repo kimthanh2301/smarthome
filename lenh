@@ -9,3 +9,4 @@ python3 manage.py run_mqtt
 # Truy cập:
 # https://localhost:8443/
 # https://192.168.61.128:8443/
+http://192.168.137.115/mjpeg/1

@@ -14,14 +14,7 @@
     .relay-switch {
         cursor: pointer;
     }
-    .relay-on {
-        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-        color: white;
-    }
-    .relay-off {
-        background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
-        color: white;
-    }
+    /* relay-on / relay-off colors defined in custom.css */
     .sensor-value {
         font-size: 2.5rem;
         font-weight: bold;
@@ -81,111 +74,100 @@
 
     {% include 'includes/navigation.html' %}
 
+    <!-- Title bar -->
     <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center py-4">
         <div>
-            <h2 class="h4">Smart Home Dashboard</h2>
-            <p class="mb-0">
+            <h2 class="h4 fw-bold" style="color:#0f172a;"><i class="fas fa-home me-2 text-primary"></i>Smart Home Dashboard</h2>
+            <p class="mb-0 small">
                 <span class="status-indicator" id="wsStatus"></span>
                 <span id="wsStatusText">Đang kết nối...</span>
                 <span class="ms-3 update-time">Cập nhật: <span id="lastUpdate">--:-- --/--/----</span></span>
             </p>
         </div>
-        <div class="btn-group">
-            <a href="{% url 'smart_home' %}" class="btn btn-sm btn-outline-primary">
+        <div>
+            <a href="{% url 'smart_home' %}" class="btn btn-sm btn-primary">
                 <i class="fas fa-cog me-1"></i> Quản lý thiết bị
             </a>
         </div>
     </div>
 
-    <!-- Relays Section -->
-    <div class="row mb-4">
-        <div class="col-12">
-            <h5 class="mb-3"><i class="fas fa-toggle-on me-2"></i>Điều khiển Relay</h5>
-        </div>
-        <div class="col-12">
-            <div class="row" id="relayContainer">
-                <!-- Relays will be loaded here -->
-                <div class="col-12 text-center py-5">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
+    <!-- Stats mini-cards -->
+    <div class="row g-3 mb-4" id="statsRow">
+        <div class="col-6 col-md-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-number" id="statRelayCount">--</div>
+                        <div class="stat-label">Relay</div>
                     </div>
+                    <i class="fas fa-toggle-on stat-icon"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card stat-green">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-number" id="statRelayOn">--</div>
+                        <div class="stat-label">Đang bật</div>
+                    </div>
+                    <i class="fas fa-bolt stat-icon"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card stat-violet">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-number" id="statSensorCount">--</div>
+                        <div class="stat-label">Cảm biến</div>
+                    </div>
+                    <i class="fas fa-satellite-dish stat-icon"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-card stat-amber">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="stat-number" id="statStatus">OK</div>
+                        <div class="stat-label">Trạng thái</div>
+                    </div>
+                    <i class="fas fa-shield-alt stat-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main content: Relay + Sensor side by side on lg -->
+    <div class="row">
+
+        <!-- Relays Section -->
+        <div class="col-12 col-xl-7 mb-4">
+            <div class="section-header">
+                <h5><i class="fas fa-toggle-on me-2"></i>Điều khiển Relay</h5>
+            </div>
+            <div class="row" id="relayContainer">
+                <div class="col-12 text-center py-5">
+                    <div class="spinner-border text-primary" role="status"></div>
                     <p class="mt-2 text-muted">Đang tải thiết bị...</p>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Sensors Section -->
-    <div class="row">
-        <div class="col-12">
-            <h5 class="mb-3"><i class="fas fa-thermometer-half me-2"></i>Cảm biến</h5>
-        </div>
-        <div class="col-12">
+        <!-- Sensors Section -->
+        <div class="col-12 col-xl-5 mb-4">
+            <div class="section-header">
+                <h5><i class="fas fa-thermometer-half me-2"></i>Cảm biến</h5>
+            </div>
             <div class="row" id="sensorContainer">
-                <!-- Sensors will be loaded here -->
                 <div class="col-12 text-center py-5">
-                    <div class="spinner-border text-primary" role="status">
-                        <span class="visually-hidden">Loading...</span>
-                    </div>
+                    <div class="spinner-border text-primary" role="status"></div>
                     <p class="mt-2 text-muted">Đang tải cảm biến...</p>
                 </div>
             </div>
         </div>
-    </div>
 
-    <!-- Camera Stream Section -->
-    <div class="row mt-4">
-        <div class="col-12">
-            <h5 class="mb-3"><i class="fas fa-video me-2"></i>Camera & Nhận diện khuôn mặt</h5>
-        </div>
-        <div class="col-lg-8 mb-4">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span><i class="fas fa-camera me-2"></i>ESP32 Camera Stream</span>
-                    <div>
-                        <span class="badge bg-success" id="cameraStatusBadge">
-                            <i class="fas fa-circle me-1" style="font-size: 0.5rem;"></i>Live
-                        </span>
-                        <a href="{% url 'esp32_camera_dashboard' %}" class="btn btn-sm btn-outline-primary ms-2">
-                            <i class="fas fa-expand"></i>
-                        </a>
-                    </div>
-                </div>
-                <div class="card-body p-0" style="background: #000;">
-                    <img src="{% url 'esp32_video_feed' %}?recognition=true" 
-                         class="w-100" 
-                         style="min-height: 300px; object-fit: contain;"
-                         alt="Camera Feed"
-                         id="dashboardCameraFeed"
-                         onerror="this.style.display='none'; document.getElementById('cameraError').style.display='block';">
-                    <div id="cameraError" class="text-center py-5" style="display: none;">
-                        <i class="fas fa-video-slash fa-3x text-muted mb-3"></i>
-                        <p class="text-muted">Không thể kết nối camera</p>
-                        <button class="btn btn-sm btn-primary" onclick="reloadCamera()">
-                            <i class="fas fa-sync-alt me-1"></i>Thử lại
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-4 mb-4">
-            <div class="card h-100">
-                <div class="card-header">
-                    <i class="fas fa-history me-2"></i>Nhận diện gần đây
-                </div>
-                <div class="card-body" style="max-height: 350px; overflow-y: auto;" id="recentRecognitions">
-                    <div class="text-center text-muted py-4">
-                        <i class="fas fa-user-clock fa-2x mb-2"></i>
-                        <p class="small">Chưa có nhận diện</p>
-                    </div>
-                </div>
-                <div class="card-footer">
-                    <a href="{% url 'esp32_camera_dashboard' %}" class="btn btn-sm btn-outline-primary w-100">
-                        <i class="fas fa-external-link-alt me-1"></i>Mở Dashboard Camera
-                    </a>
-                </div>
-            </div>
-        </div>
     </div>
 
 </main>
@@ -284,20 +266,40 @@
         document.getElementById('lastUpdate').textContent = timestamp || new Date().toLocaleString('vi-VN');
     }
     
+    function getSensorIcon(code) {
+        code = (code || '').toLowerCase();
+        if (code.includes('temp') || code === 'v7') return 'fa-temperature-high sensor-icon-temp';
+        if (code.includes('humid') || code === 'v6') return 'fa-tint sensor-icon-humid';
+        if (code.includes('gas') || code === 'v5') return 'fa-smog sensor-icon-gas';
+        if (code.includes('fire') || code === 'v4') return 'fa-fire sensor-icon-fire';
+        if (code.includes('pir') || code === 'v1') return 'fa-walking sensor-icon-pir';
+        return 'fa-satellite-dish text-primary';
+    }
+
     function renderDevices(devices) {
+        // Update stats
+        const relays = devices.relays || [];
+        const sensors = devices.sensors || [];
+        const onCount = relays.filter(r => r.status).length;
+        document.getElementById('statRelayCount').textContent = relays.length;
+        document.getElementById('statRelayOn').textContent = onCount;
+        document.getElementById('statSensorCount').textContent = sensors.length;
+        document.getElementById('statStatus').textContent = onCount > 0 ? 'Active' : 'Idle';
+
         // Render relays
         const relayContainer = document.getElementById('relayContainer');
-        if (devices.relays && devices.relays.length > 0) {
-            relayContainer.innerHTML = devices.relays.map(relay => `
-                <div class="col-6 col-md-4 col-lg-3 mb-4">
+        if (relays.length > 0) {
+            relayContainer.innerHTML = relays.map(relay => `
+                <div class="col-6 col-md-4 mb-3">
                     <div class="card device-card h-100 ${relay.status ? 'relay-on' : 'relay-off'}" 
                          id="relay-${relay.device_code}"
-                         onclick="toggleRelay('${relay.device_code}', ${relay.status ? 'false' : 'true'})">
-                        <div class="card-body text-center">
+                         onclick="toggleRelay('${relay.device_code}', ${relay.status ? 'false' : 'true'})"
+                         style="cursor:pointer;">
+                        <div class="card-body text-center py-3">
                             <div class="mb-2">
-                                <i class="fas ${relay.status ? 'fa-toggle-on' : 'fa-toggle-off'} fa-3x"></i>
+                                <i class="fas ${relay.status ? 'fa-toggle-on' : 'fa-toggle-off'} fa-2x"></i>
                             </div>
-                            <h6 class="card-title mb-1">${relay.name}</h6>
+                            <h6 class="card-title mb-1 fw-bold">${relay.name}</h6>
                             <small class="opacity-75">${relay.device_code}</small>
                             <div class="mt-2">
                                 <span class="badge ${relay.status ? 'bg-light text-success' : 'bg-light text-secondary'}">
@@ -319,21 +321,20 @@
         
         // Render sensors
         const sensorContainer = document.getElementById('sensorContainer');
-        if (devices.sensors && devices.sensors.length > 0) {
-            sensorContainer.innerHTML = devices.sensors.map(sensor => `
-                <div class="col-6 col-md-4 col-lg-3 mb-4">
+        if (sensors.length > 0) {
+            sensorContainer.innerHTML = sensors.map(sensor => `
+                <div class="col-6 mb-3">
                     <div class="card device-card h-100" id="sensor-${sensor.device_code}">
-                        <div class="card-body text-center">
+                        <div class="card-body text-center py-3">
                             <div class="mb-2">
-                                <i class="fas fa-thermometer-half fa-2x text-primary"></i>
+                                <i class="fas ${getSensorIcon(sensor.device_code)} fa-2x"></i>
                             </div>
-                            <h6 class="card-title mb-1">${sensor.name}</h6>
-                            <small class="text-muted">${sensor.device_code}</small>
-                            <div class="mt-3">
+                            <h6 class="card-title mb-1 fw-bold">${sensor.name}</h6>
+                            <div class="mt-2">
                                 <span class="sensor-value" id="value-${sensor.device_code}">${sensor.value || 0}</span>
-                                <span class="sensor-unit">${sensor.unit || ''}</span>
+                                <span class="sensor-unit"> ${sensor.unit || ''}</span>
                             </div>
-                            <div class="update-time mt-2">
+                            <div class="update-time mt-1">
                                 <i class="fas fa-clock me-1"></i>
                                 <span id="time-${sensor.device_code}">${sensor.last_update || '--'}</span>
                             </div>
@@ -377,11 +378,18 @@
         card.setAttribute('onclick', `toggleRelay('${deviceCode}', ${isOn ? 'false' : 'true'})`);
         
         const icon = card.querySelector('.fas');
-        icon.className = `fas ${isOn ? 'fa-toggle-on' : 'fa-toggle-off'} fa-3x`;
+        icon.className = `fas ${isOn ? 'fa-toggle-on' : 'fa-toggle-off'} fa-2x`;
         
         const badge = card.querySelector('.badge');
         badge.className = `badge ${isOn ? 'bg-light text-success' : 'bg-light text-secondary'}`;
         badge.textContent = isOn ? 'BẬT' : 'TẮT';
+
+        // Update stats counter
+        const onCount = document.querySelectorAll('[id^="relay-"].relay-on').length;
+        const statOn = document.getElementById('statRelayOn');
+        if (statOn) statOn.textContent = onCount;
+        const statStatus = document.getElementById('statStatus');
+        if (statStatus) statStatus.textContent = onCount > 0 ? 'Active' : 'Idle';
     }
     
     function updateSensorUI(deviceCode, value, unit) {
@@ -423,8 +431,6 @@
     // Initialize
     document.addEventListener('DOMContentLoaded', function() {
         connectWebSocket();
-        loadRecentRecognitions();
-        setInterval(loadRecentRecognitions, 10000); // Refresh every 10s
     });
     
     // Reconnect when page becomes visible
@@ -435,45 +441,5 @@
     });
     
     // Camera functions
-    function reloadCamera() {
-        const feed = document.getElementById('dashboardCameraFeed');
-        const error = document.getElementById('cameraError');
-        feed.style.display = 'block';
-        error.style.display = 'none';
-        feed.src = "{% url 'esp32_video_feed' %}?recognition=true&t=" + Date.now();
-    }
-    
-    function loadRecentRecognitions() {
-        fetch("{% url 'get_today_logs' %}")
-            .then(response => response.json())
-            .then(data => {
-                if (data.success && data.logs) {
-                    const container = document.getElementById('recentRecognitions');
-                    if (data.logs.length === 0) {
-                        container.innerHTML = `
-                            <div class="text-center text-muted py-4">
-                                <i class="fas fa-user-clock fa-2x mb-2"></i>
-                                <p class="small">Chưa có nhận diện hôm nay</p>
-                            </div>
-                        `;
-                        return;
-                    }
-                    
-                    container.innerHTML = data.logs.slice(0, 10).map(log => `
-                        <div class="d-flex align-items-center mb-2 p-2 bg-light rounded">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-user-check text-success fa-lg"></i>
-                            </div>
-                            <div class="flex-grow-1 ms-2">
-                                <div class="fw-bold small">${log.name}</div>
-                                <small class="text-muted">${log.time}</small>
-                            </div>
-                            <span class="badge bg-success">${log.confidence}%</span>
-                        </div>
-                    `).join('');
-                }
-            })
-            .catch(err => console.error('Failed to load recognitions:', err));
-    }
 </script>
 {% endblock javascripts %}

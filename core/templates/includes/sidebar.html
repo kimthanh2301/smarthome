@@ -27,78 +27,13 @@
                 <span>Dashboard</span>
                 </a>
             </li>
-            <li class="nav-item  {% if 'face_users' in segment or 'test_camera' in segment or 'esp32_camera' in segment %} active {% endif %}">
-                <span class="nav-link collapsed d-flex justify-content-between align-items-center" data-toggle="collapse" data-target="#submenu-face">
-                <span>
-                    <span class="sidebar-icon"><span class="fas fa-user-circle"></span></span> 
-                    Face ID
-                </span>
-                <span class="link-arrow"><span class="fas fa-chevron-right"></span></span> 
-                </span>
-                <div class="multi-level collapse {% if 'face_users' in segment or 'test_camera' in segment or 'esp32_camera' in segment %}show{% endif %}" role="list" id="submenu-face" aria-expanded="false">
-                    <ul class="flex-column nav">
-                        <li class="nav-item {% if 'face_users' in segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'face_users_list' %}"><span>Quản lý người dùng</span></a>
-                        </li>
-                        <li class="nav-item {% if 'esp32_camera' in segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'esp32_camera_dashboard' %}"><span>ESP32 Camera</span></a>
-                        </li>
-                        <li class="nav-item {% if 'test_camera' in segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'test_camera' %}"><span>Test Webcam</span></a>
-                        </li>
-                    </ul>
-                </div>
-            </li>
             <li class="nav-item  {% if 'profile' in segment %} active {% endif %}">
                 <a href="{% url 'profile' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-user-cog"></span></span>
                     <span>Hồ sơ & API Key</span>
                 </a>
             </li>
-            <li class="nav-item  {% if 'about' in segment or 'database_schema' in segment or 'hardware_flow' in segment or 'face_recognition_flow' in segment %} active {% endif %}">
-                <span class="nav-link collapsed d-flex justify-content-between align-items-center" data-toggle="collapse" data-target="#submenu-about">
-                <span>
-                    <span class="sidebar-icon"><span class="fas fa-info-circle"></span></span> 
-                    Về đồ án
-                </span>
-                <span class="link-arrow"><span class="fas fa-chevron-right"></span></span> 
-                </span>
-                <div class="multi-level collapse {% if 'about' in segment or 'database_schema' in segment or 'hardware_flow' in segment or 'face_recognition_flow' in segment %}show{% endif %}" role="list" id="submenu-about" aria-expanded="false">
-                    <ul class="flex-column nav">
-                        <li class="nav-item {% if 'about' == segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'about' %}"><span>Giới thiệu</span></a>
-                        </li>
-                        <li class="nav-item {% if 'database_schema' in segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'database_schema' %}"><span>Sơ đồ Database</span></a>
-                        </li>
-                        <li class="nav-item {% if 'hardware_flow' in segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'hardware_flow' %}"><span>Lưu đồ phần cứng</span></a>
-                        </li>
-                        <li class="nav-item {% if 'face_recognition_flow' in segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'face_recognition_flow' %}"><span>Lưu đồ nhận diện</span></a>
-                        </li>
-                    </ul>
-                </div>
-            </li>
-            <li class="nav-item  {% if 'web_build_guide' in segment or 'esp32_hardware_guide' in segment %} active {% endif %}">
-                <span class="nav-link collapsed d-flex justify-content-between align-items-center" data-toggle="collapse" data-target="#submenu-guide">
-                <span>
-                    <span class="sidebar-icon"><span class="fas fa-book"></span></span> 
-                    Hướng dẫn
-                </span>
-                <span class="link-arrow"><span class="fas fa-chevron-right"></span></span> 
-                </span>
-                <div class="multi-level collapse {% if 'web_build_guide' in segment or 'esp32_hardware_guide' in segment %}show{% endif %}" role="list" id="submenu-guide" aria-expanded="false">
-                    <ul class="flex-column nav">
-                        <li class="nav-item {% if 'web_build_guide' in segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'web_build_guide' %}"><span>Build hệ thống Web</span></a>
-                        </li>
-                        <li class="nav-item {% if 'esp32_hardware_guide' in segment %}active{% endif %}">
-                            <a class="nav-link" href="{% url 'esp32_hardware_guide' %}"><span>ESP32 & Phần cứng</span></a>
-                        </li>
-                    </ul>
-                </div>
-            </li>
+
             <li role="separator" class="dropdown-divider mt-4 mb-3 border-black"></li>
             <li class="nav-item">
                 <a href="{% url 'logout' %}" class="nav-link">

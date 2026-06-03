@@ -7,14 +7,13 @@ import paho.mqtt.client as mqtt
 
 logger = logging.getLogger(__name__)
 
-MQTT_BROKER = '103.252.136.205'
+MQTT_BROKER = '103.252.136.76'
 MQTT_PORT = 1883
 MQTT_KEEPALIVE = 60
 MQTT_USERNAME = None
 MQTT_PASSWORD = None
 
 TOPIC_RECEIVER_PATTERN = 'apikey/+/receiver/+'
-TOPIC_FACE_PATTERN = 'apikey/+/face'
 
 
 class MQTTClient:
@@ -71,7 +70,6 @@ class MQTTClient:
             logger.info(f"Connected to MQTT Broker: {MQTT_BROKER}:{MQTT_PORT}")
             self.connected = True
             self.client.subscribe(TOPIC_RECEIVER_PATTERN)
-            self.client.subscribe(TOPIC_FACE_PATTERN)
         else:
             logger.error(f"Failed to connect, return code {reason_code}")
             self.connected = False
@@ -136,8 +134,6 @@ class MQTTClient:
             
             if action == 'receiver':
                 self._handle_receiver(user, device_code, data)
-            elif action == 'face':
-                self._handle_face_event(user, data)
                 
         except Exception as e:
             logger.error(f"Error processing message: {e}")
@@ -163,6 +159,7 @@ class MQTTClient:
             if status is not None and device.device_type == Device.TYPE_RELAY:
                 is_on = str(status).lower() in ('on', '1', 'true')
                 device.value = '1' if is_on else '0'
+                device.is_on = is_on  # Keep BooleanField in sync with ESP32 actual state
                 device.save()
                 self._send_ws_device_update(user.id, device_code, is_on, device.name)
             
@@ -199,24 +196,19 @@ class MQTTClient:
         except Exception as e:
             logger.error(f"Error sending WS sensor update: {e}")
     
-    def _handle_face_event(self, user, data):
-        try:
-            detected = data.get('detected', False)
-            user_code = data.get('user_code')
-            confidence = data.get('confidence', 0)
-            logger.info(f"Face event - Detected: {detected}, User: {user_code}, Confidence: {confidence}")
-        except Exception as e:
-            logger.error(f"Error handling face event: {e}")
-    
     def connect(self):
         try:
             if MQTT_USERNAME and MQTT_PASSWORD:
                 self.client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
             
+            import traceback
+            print(f"[DEBUG] Connecting to MQTT Broker: {MQTT_BROKER}:{MQTT_PORT}", flush=True)
             logger.info(f"Connecting to MQTT Broker: {MQTT_BROKER}:{MQTT_PORT}")
             self.client.connect(MQTT_BROKER, MQTT_PORT, MQTT_KEEPALIVE)
             return True
         except Exception as e:
+            print(f"[DEBUG] MQTT connect failed: {e}", flush=True)
+            traceback.print_exc()
             logger.error(f"Failed to connect to MQTT: {e}")
             return False
     
@@ -249,15 +241,6 @@ class MQTTClient:
     def control_device(self, api_key, device_code, value):
         topic = f"apikey/{api_key}/control/{device_code}"
         payload = {'value': value}
-        return self.publish(topic, payload)
-    
-    def send_face_event(self, api_key, detected, user_code=None, confidence=0):
-        topic = f"apikey/{api_key}/face"
-        payload = {
-            'detected': detected,
-            'user_code': user_code,
-            'confidence': confidence,
-        }
         return self.publish(topic, payload)
     
     def clear_api_key_cache(self):
