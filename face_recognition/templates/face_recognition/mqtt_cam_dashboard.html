@@ -1,0 +1,304 @@
+{% extends "layouts/base.html" %}
+
+{% block title %} MQTT Camera - Face Recognition {% endblock %}
+
+{% block stylesheets %}
+<style>
+    .camera-container {
+        position: relative;
+        background: #000;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .camera-feed {
+        width: 100%;
+        height: auto;
+        min-height: 400px;
+        object-fit: contain;
+        display: block;
+    }
+    .camera-overlay {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        right: 10px;
+        display: flex;
+        justify-content: space-between;
+        pointer-events: none;
+    }
+    .camera-overlay > * { pointer-events: auto; }
+    .status-badge {
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        backdrop-filter: blur(8px);
+    }
+    .status-connected    { background: rgba(40,167,69,.9); color:#fff; }
+    .status-disconnected { background: rgba(220,53,69,.9); color:#fff; }
+    .status-connecting   { background: rgba(255,193,7,.9); color:#000; }
+    .log-item {
+        padding: 8px 12px;
+        border-left: 3px solid #05A677;
+        margin-bottom: 8px;
+        background: #f8f9fa;
+        border-radius: 0 8px 8px 0;
+        animation: none;
+    }
+    .log-item.new-entry {
+        animation: slideIn .4s ease;
+    }
+    @keyframes slideIn {
+        from { opacity:0; transform:translateX(-16px); }
+        to   { opacity:1; transform:translateX(0); }
+    }
+    .log-item.unknown { border-left-color: #dc3545; }
+    /* Flash xanh khi nhận diện */
+    @keyframes recognizedFlash {
+        0%   { box-shadow: 0 0 0 0 rgba(40,167,69,.0); }
+        30%  { box-shadow: 0 0 0 12px rgba(40,167,69,.6); }
+        100% { box-shadow: 0 0 0 0 rgba(40,167,69,.0); }
+    }
+    .camera-container.flash-ok {
+        animation: recognizedFlash .6s ease;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="content">
+    {% include 'includes/navigation.html' %}
+<div class="container-fluid py-4">
+    <div class="row mb-3">
+        <div class="col">
+            <h4 class="mb-1">
+                <i class="fas fa-camera mr-2 text-primary"></i>
+                Stream MQTT Camera
+            </h4>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Camera feed -->
+        <div class="col-lg-8 mb-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-2">
+                    <div class="camera-container">
+                        <!-- Canvas nhận frame qua WebSocket -->
+                        <canvas id="camCanvas" class="camera-feed" width="640" height="480"></canvas>
+                        <div class="camera-overlay">
+                            <span id="statusBadge" class="status-badge status-connecting">
+                                <i class="fas fa-circle-notch fa-spin mr-1"></i> Đang kết nối...
+                            </span>
+                            <span id="fpsBadge" class="status-badge"
+                                  style="background:rgba(0,0,0,.6);color:#fff">
+                                FPS: --
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="d-flex flex-wrap gap-2 mt-2 px-1">
+                        <span id="wsState" class="text-muted small mt-1">WebSocket: đang kết nối...</span>
+                        <span class="text-muted small mt-1 ml-3">
+                            Topic: <code>apikey/{{ api_key|slice:":8" }}…/camera</code>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Status card -->
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-white py-2">
+                    <h6 class="mb-0"><i class="fas fa-info-circle mr-2 text-primary"></i>Trạng thái camera</h6>
+                </div>
+                <div class="card-body py-2" id="statusPanel">
+                    <div class="text-muted small">Đang kiểm tra...</div>
+                </div>
+            </div>
+
+            <!-- Face users -->
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-users mr-2 text-success"></i>Danh sách khuôn mặt</h6>
+                    <a href="{% url 'face_users_list' %}" class="btn btn-xs btn-outline-primary">Quản lý</a>
+                </div>
+                <div class="card-body py-2">
+                    {% if face_users %}
+                    {% for u in face_users %}
+                    <div class="d-flex align-items-center mb-1">
+                        <i class="fas fa-user-circle text-success mr-2"></i>
+                        <small>{{ u.name }} <span class="text-muted">({{ u.user_code }})</span></small>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <small class="text-muted">Chưa có khuôn mặt nào được đăng ký.</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Today logs -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white py-2">
+                    <h6 class="mb-0"><i class="fas fa-history mr-2 text-warning"></i>Nhận diện hôm nay</h6>
+                </div>
+                <div class="card-body py-2" style="max-height:300px;overflow-y:auto" id="logPanel">
+                    {% if today_logs %}
+                    {% for log in today_logs %}
+                    <div class="log-item">
+                        <strong>{{ log.face_user.name }}</strong>
+                        <span class="text-muted small ml-1">({{ log.confidence|floatformat:2 }})</span>
+                        <br>
+                        <small class="text-muted">{{ log.timestamp|date:"H:i:s" }}</small>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <small class="text-muted">Chưa có nhận diện nào hôm nay.</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+{% endblock content %}
+
+{% block javascripts %}
+<script>
+const STATUS_URL = "{% url 'mqtt_cam_status' %}";
+const LOGS_URL   = "{% url 'get_today_logs' %}";
+const WS_SCHEME  = window.location.protocol === 'https:' ? 'wss' : 'ws';
+const WS_URL     = WS_SCHEME + '://' + window.location.host + '/ws/camera/';
+
+const canvas     = document.getElementById('camCanvas');
+const ctx        = canvas.getContext('2d');
+const camContainer = document.querySelector('.camera-container');
+const statusBadge  = document.getElementById('statusBadge');
+const fpsBadge     = document.getElementById('fpsBadge');
+const wsStateEl    = document.getElementById('wsState');
+const logPanel     = document.getElementById('logPanel');
+
+let ws = null;
+// Tránh spam notyf cùng 1 người trong 10s
+const notifCooldown = {};
+
+// ── notyf helper ────────────────────────────────────────────
+function showCamNotify(msg, type='success') {
+    if (typeof notyf !== 'undefined') {
+        if (type === 'success') notyf.success(msg);
+        else if (type === 'error') notyf.error(msg);
+        else notyf.open({type:'info', message: msg});
+    }
+}
+
+// ── WebSocket ────────────────────────────────────────────────
+function connectWS() {
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+        wsStateEl.textContent = 'WebSocket: đã kết nối ✓';
+    };
+
+    ws.onmessage = (e) => {
+        const data = JSON.parse(e.data);
+        if (data.type !== 'frame' || !data.image) return;
+
+        // Vẽ frame lên canvas
+        const img = new Image();
+        img.onload = () => {
+            if (canvas.width !== img.width)  canvas.width  = img.width;
+            if (canvas.height !== img.height) canvas.height = img.height;
+            ctx.drawImage(img, 0, 0);
+        };
+        img.src = 'data:image/jpeg;base64,' + data.image;
+        fpsBadge.textContent = 'FPS: ' + (data.fps ?? '--');
+
+        // Xử lý kết quả nhận diện
+        if (data.recognized && data.recognized.length > 0) {
+            data.recognized.forEach(r => {
+                const now = Date.now();
+                if (!notifCooldown[r.user_code] || now - notifCooldown[r.user_code] > 10000) {
+                    notifCooldown[r.user_code] = now;
+                    showCamNotify(`✅ Nhận diện: ${r.name} (${(r.confidence * 100).toFixed(1)}%)`, 'success');
+                    // Flash viền xanh lên camera
+                    camContainer.classList.remove('flash-ok');
+                    void camContainer.offsetWidth; // reflow
+                    camContainer.classList.add('flash-ok');
+                }
+            });
+            // Thêm log mới lên đầu panel
+            prependLogs(data.recognized);
+        }
+    };
+
+    ws.onclose = (e) => {
+        wsStateEl.textContent = 'WebSocket: mất kết nối — thử lại sau 3s';
+        setTimeout(connectWS, 3000);
+    };
+
+    ws.onerror = () => {};
+}
+
+connectWS();
+
+// ── Thêm log mới lên đầu panel ──────────────────────────────
+function prependLogs(recognized) {
+    recognized.forEach(r => {
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0,8);
+        const div = document.createElement('div');
+        div.className = 'log-item new-entry';
+        div.innerHTML = `
+            <strong>${r.name}</strong>
+            <span class="text-muted small ml-1">(${(r.confidence*100).toFixed(1)}%)</span>
+            <br><small class="text-muted">${timeStr} — mở cửa</small>`;
+        // Xóa placeholder "chưa có" nếu còn
+        const placeholder = logPanel.querySelector('.text-muted');
+        if (placeholder && logPanel.children.length === 1) logPanel.innerHTML = '';
+        logPanel.insertBefore(div, logPanel.firstChild);
+        // Giữ tối đa 20 log
+        while (logPanel.children.length > 20) logPanel.removeChild(logPanel.lastChild);
+    });
+}
+
+// ── Poll MQTT cam status ─────────────────────────────────────
+function pollStatus() {
+    fetch(STATUS_URL)
+        .then(r => r.json())
+        .then(data => {
+            const s = data.status || {};
+            const panel = document.getElementById('statusPanel');
+            if (s.connected) {
+                statusBadge.className = 'status-badge status-connected';
+                statusBadge.innerHTML = '<i class="fas fa-circle mr-1"></i> MQTT kết nối';
+            } else {
+                statusBadge.className = 'status-badge status-disconnected';
+                statusBadge.innerHTML = '<i class="fas fa-circle mr-1"></i> MQTT mất kết nối';
+            }
+            panel.innerHTML = `
+                <div class="d-flex justify-content-between mb-1">
+                    <small class="text-muted">MQTT Camera:</small>
+                    <small class="${s.connected ? 'text-success' : 'text-danger'} font-weight-bold">
+                        ${s.connected ? 'Đã kết nối' : 'Mất kết nối'}
+                    </small>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <small class="text-muted">FPS:</small>
+                    <small>${s.fps ?? '--'}</small>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <small class="text-muted">Topic:</small>
+                    <small class="text-truncate ml-2" style="max-width:160px">${s.topic ?? '--'}</small>
+                </div>`;
+        })
+        .catch(() => {});
+}
+
+pollStatus();
+setInterval(pollStatus, 5000);
+</script>
+{% endblock javascripts %}

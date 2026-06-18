@@ -25,4 +25,8 @@ urlpatterns = [
     path('esp32/status/', views.esp32_camera_status, name='esp32_camera_status'),
     path('esp32/reconnect/', views.esp32_camera_reconnect, name='esp32_camera_reconnect'),
     path('esp32/capture/', views.esp32_capture_frame, name='esp32_capture_frame'),
+    # MQTT Camera Stream (ESP32 publish JPEG qua MQTT)
+    path('mqtt/', views.mqtt_cam_dashboard, name='mqtt_cam_dashboard'),
+    path('mqtt/feed/', views.mqtt_cam_feed, name='mqtt_cam_feed'),
+    path('mqtt/status/', views.mqtt_cam_status, name='mqtt_cam_status'),
 ]

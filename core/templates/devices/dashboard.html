@@ -335,6 +335,9 @@
                 <p>Quản lý và điều khiển thiết bị thông minh</p>
             </div>
             <div>
+                <a href="#" onclick="openAutomationModal(); return false;" class="btn btn-add-device me-2" style="background:#ffc107; color:#212529;">
+                    <span class="fas fa-robot mr-1"></span> Kịch bản
+                </a>
                 <a href="#" class="btn btn-add-device" data-toggle="modal" data-target="#addDeviceModal">
                     <span class="fas fa-plus mr-1"></span> Thêm thiết bị
                 </a>
@@ -398,6 +401,35 @@
                     {% endfor %}
                 </div>
 
+                <!-- ── Camera Section (MQTT WebSocket) ── -->
+                <div class="section-title mt-4">
+                    <span class="fas fa-video"></span> Camera & Nhận diện khuôn mặt
+                    <a href="{% url 'mqtt_cam_dashboard' %}" class="btn btn-xs btn-outline-primary ml-2" style="font-size:.75rem;padding:2px 8px">
+                        <i class="fas fa-external-link-alt"></i> Xem đầy đủ
+                    </a>
+                </div>
+                <div class="card border-light shadow-sm mb-4">
+                    <div class="card-body p-2">
+                        <div id="dashCamContainer" style="position:relative;background:#111;border-radius:8px;overflow:hidden">
+                            <canvas id="dashCamCanvas" style="width:100%;display:block;min-height:240px"></canvas>
+                            <div style="position:absolute;top:8px;left:8px;display:flex;gap:6px;pointer-events:none">
+                                <span id="dashCamStatus" style="background:rgba(255,193,7,.9);color:#000;padding:4px 12px;border-radius:12px;font-size:.78rem;font-weight:600">
+                                    <i class="fas fa-circle-notch fa-spin mr-1"></i>Đang kết nối...
+                                </span>
+                                <span id="dashCamFps" style="background:rgba(0,0,0,.6);color:#0f0;padding:4px 10px;border-radius:12px;font-size:.78rem;font-family:monospace">
+                                    FPS: --
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mt-2 d-flex justify-content-between align-items-center px-1">
+                            <small id="dashCamWsState" class="text-muted">WebSocket: đang kết nối...</small>
+                            <a href="{% url 'face_users_list' %}" class="btn btn-xs btn-outline-secondary" style="font-size:.75rem;padding:2px 8px">
+                                <i class="fas fa-users mr-1"></i>Quản lý Face ID
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Chart Section -->
                 <div class="section-title mt-4">
                     <span class="fas fa-chart-line"></span> Dữ liệu đồ thị cảm biến
@@ -430,7 +462,7 @@
             <!-- Right Column - Sensors -->
             <div class="col-12 col-lg-4">
                 {% for sensor in sensors %}
-                <div class="sensor-item {% if 'chuyển động' in sensor.name|lower or 'motion' in sensor.name|lower %}motion{% elif 'nhiệt' in sensor.name|lower or 'temp' in sensor.name|lower %}temperature{% elif 'ẩm' in sensor.name|lower or 'humid' in sensor.name|lower %}humidity{% elif 'gas' in sensor.name|lower or 'khí' in sensor.name|lower %}gas{% elif 'ánh sáng' in sensor.name|lower or 'light' in sensor.name|lower %}light{% else %}temperature{% endif %}" id="sensor-card-{{ sensor.id }}" data-device-code="{{ sensor.device_code }}">
+                <div class="sensor-item {% if 'chuyển động' in sensor.name|lower or 'motion' in sensor.name|lower or 'pir' in sensor.name|lower %}motion{% elif 'lửa' in sensor.name|lower or 'flame' in sensor.name|lower or 'fire' in sensor.name|lower %}fire{% elif 'nhiệt' in sensor.name|lower or 'temp' in sensor.name|lower %}temperature{% elif 'ẩm' in sensor.name|lower or 'humid' in sensor.name|lower %}humidity{% elif 'gas' in sensor.name|lower or 'khí' in sensor.name|lower %}gas{% elif 'ánh sáng' in sensor.name|lower or 'light' in sensor.name|lower %}light{% else %}temperature{% endif %}" id="sensor-card-{{ sensor.id }}" data-device-code="{{ sensor.device_code }}">
                     <div class="sensor-header">
                         <span class="device-code">{{ sensor.device_code|default:"---" }}</span>
                         <div class="device-actions">
@@ -443,9 +475,11 @@
                         </div>
                     </div>
                     <div class="d-flex align-items-center">
-                        <div class="sensor-icon {% if 'chuyển động' in sensor.name|lower or 'motion' in sensor.name|lower %}motion{% elif 'nhiệt' in sensor.name|lower or 'temp' in sensor.name|lower %}temperature{% elif 'ẩm' in sensor.name|lower or 'humid' in sensor.name|lower %}humidity{% elif 'gas' in sensor.name|lower or 'khí' in sensor.name|lower %}gas{% elif 'ánh sáng' in sensor.name|lower or 'light' in sensor.name|lower %}light{% else %}temperature{% endif %} mr-3">
-                            {% if 'chuyển động' in sensor.name|lower or 'motion' in sensor.name|lower %}
+                        <div class="sensor-icon {% if 'chuyển động' in sensor.name|lower or 'motion' in sensor.name|lower or 'pir' in sensor.name|lower %}motion{% elif 'lửa' in sensor.name|lower or 'flame' in sensor.name|lower or 'fire' in sensor.name|lower %}fire{% elif 'nhiệt' in sensor.name|lower or 'temp' in sensor.name|lower %}temperature{% elif 'ẩm' in sensor.name|lower or 'humid' in sensor.name|lower %}humidity{% elif 'gas' in sensor.name|lower or 'khí' in sensor.name|lower %}gas{% elif 'ánh sáng' in sensor.name|lower or 'light' in sensor.name|lower %}light{% else %}temperature{% endif %} mr-3">
+                            {% if 'chuyển động' in sensor.name|lower or 'motion' in sensor.name|lower or 'pir' in sensor.name|lower %}
                             <span class="fas fa-running"></span>
+                            {% elif 'lửa' in sensor.name|lower or 'flame' in sensor.name|lower or 'fire' in sensor.name|lower %}
+                            <span class="fas fa-fire-alt"></span>
                             {% elif 'nhiệt' in sensor.name|lower or 'temp' in sensor.name|lower %}
                             <span class="fas fa-thermometer-half"></span>
                             {% elif 'ẩm' in sensor.name|lower or 'humid' in sensor.name|lower %}
@@ -460,9 +494,13 @@
                         </div>
                         <div class="flex-grow-1">
                             <div class="sensor-label">{{ sensor.name }}</div>
-                            {% if 'chuyển động' in sensor.name|lower or 'motion' in sensor.name|lower %}
+                            {% if 'chuyển động' in sensor.name|lower or 'motion' in sensor.name|lower or 'pir' in sensor.name|lower %}
                             <div class="sensor-value" id="sensor-value-{{ sensor.id }}" style="font-size: 1.1rem;">
-                                {% if sensor.value == '1' %}Có chuyển động{% else %}Không chuyển động{% endif %}
+                                {% if sensor.value == '1' or sensor.value == '1.0' %}Có chuyển động{% else %}Không chuyển động{% endif %}
+                            </div>
+                            {% elif 'lửa' in sensor.name|lower or 'flame' in sensor.name|lower or 'fire' in sensor.name|lower %}
+                            <div class="sensor-value" id="sensor-value-{{ sensor.id }}" style="font-size: 1.1rem;">
+                                {% if sensor.value == '1' or sensor.value == '1.0' %}<span class="text-danger">⚠ Có lửa!</span>{% else %}<span class="text-success">Bình thường</span>{% endif %}
                             </div>
                             {% else %}
                             <div>
@@ -681,6 +719,192 @@
 
     </main>
 
+<!-- ======== AUTOMATION MODAL ======== -->
+<div class="modal fade" id="automationModal" tabindex="-1" aria-labelledby="automationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="automationModalLabel">
+                    <i class="fas fa-robot mr-2 text-warning"></i>Kịch bản tự động
+                </h5>
+                <button type="button" class="close" onclick="closeAutomationModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Kích hoạt -->
+                <div class="d-flex align-items-center mb-4 p-3 rounded border">
+                    <div class="flex-grow-1">
+                        <strong>Kích hoạt kịch bản</strong>
+                        <p class="mb-0 text-muted small">Khi điều kiện thỏa → tự động bật các relay đã chọn</p>
+                    </div>
+                    <div class="custom-control custom-switch ml-3">
+                        <input type="checkbox" class="custom-control-input" id="autoIsActive">
+                        <label class="custom-control-label" for="autoIsActive"></label>
+                    </div>
+                </div>
+
+                <!-- Điều kiện -->
+                <h6 class="font-weight-bold mb-3"><i class="fas fa-filter mr-2 text-primary"></i>Điều kiện kích hoạt</h6>
+
+                <!-- Condition 1 -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge badge-primary mr-2">Điều kiện 1</span>
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="cond1Enabled">
+                                <label class="custom-control-label small" for="cond1Enabled">Bật</label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-5">
+                                <select class="form-control form-control-sm" id="cond1Sensor">
+                                    <option value="">-- Chọn cảm biến --</option>
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-control form-control-sm" id="cond1Op">
+                                    <option value="gt">&gt;</option>
+                                    <option value="gte">&gt;=</option>
+                                    <option value="lt">&lt;</option>
+                                    <option value="lte">&lt;=</option>
+                                    <option value="eq">==</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control form-control-sm" id="cond1Value" placeholder="Ngưỡng" step="any">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Condition 2 -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge badge-primary mr-2">Điều kiện 2</span>
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="cond2Enabled">
+                                <label class="custom-control-label small" for="cond2Enabled">Bật</label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-5">
+                                <select class="form-control form-control-sm" id="cond2Sensor">
+                                    <option value="">-- Chọn cảm biến --</option>
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-control form-control-sm" id="cond2Op">
+                                    <option value="gt">&gt;</option>
+                                    <option value="gte">&gt;=</option>
+                                    <option value="lt">&lt;</option>
+                                    <option value="lte">&lt;=</option>
+                                    <option value="eq">==</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control form-control-sm" id="cond2Value" placeholder="Ngưỡng" step="any">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Condition 3 (Nhiệt độ / Độ ẩm) -->
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge badge-warning mr-2">Điều kiện 3</span>
+                            <small class="text-muted mr-2">(Nhiệt độ / Độ ẩm)</small>
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="cond3Enabled">
+                                <label class="custom-control-label small" for="cond3Enabled">Bật</label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-5">
+                                <select class="form-control form-control-sm" id="cond3Sensor">
+                                    <option value="">-- Chọn cảm biến --</option>
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-control form-control-sm" id="cond3Op">
+                                    <option value="gt">&gt;</option>
+                                    <option value="gte">&gt;=</option>
+                                    <option value="lt">&lt;</option>
+                                    <option value="lte">&lt;=</option>
+                                    <option value="eq">==</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control form-control-sm" id="cond3Value" placeholder="Ngưỡng" step="any">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Condition 4 (Chuyển động / PIR) -->
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge badge-success mr-2">Điều kiện 4</span>
+                            <small class="text-muted mr-2">(Chuyển động / PIR)</small>
+                            <div class="custom-control custom-switch">
+                                <input type="checkbox" class="custom-control-input" id="cond4Enabled">
+                                <label class="custom-control-label small" for="cond4Enabled">Bật</label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-5">
+                                <select class="form-control form-control-sm" id="cond4Sensor">
+                                    <option value="">-- Chọn cảm biến --</option>
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-control form-control-sm" id="cond4Op">
+                                    <option value="gt">&gt;</option>
+                                    <option value="gte">&gt;=</option>
+                                    <option value="lt">&lt;</option>
+                                    <option value="lte">&lt;=</option>
+                                    <option value="eq">==</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control form-control-sm" id="cond4Value" placeholder="Ngưỡng" step="any">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hành động riêng cho từng điều kiện -->
+                <h6 class="font-weight-bold mb-2"><i class="fas fa-bolt mr-2 text-warning"></i>Hành động theo từng điều kiện</h6>
+
+                <div class="mb-2">
+                    <small class="text-muted font-weight-bold"><span class="badge badge-danger mr-1">1</span>Gas → Relay bật khi phát hiện khí gas:</small>
+                    <div id="autoRelayList1" class="row mt-1"><div class="col-12 text-muted small">Đang tải...</div></div>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted font-weight-bold"><span class="badge badge-danger mr-1">2</span>Lửa → Relay bật khi phát hiện lửa:</small>
+                    <div id="autoRelayList2" class="row mt-1"><div class="col-12 text-muted small">Đang tải...</div></div>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted font-weight-bold"><span class="badge badge-warning mr-1">3</span>Nhiệt/Ẩm → Relay bật (vd: quạt):</small>
+                    <div id="autoRelayList3" class="row mt-1"><div class="col-12 text-muted small">Đang tải...</div></div>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted font-weight-bold"><span class="badge badge-success mr-1">4</span>Chuyển động → Relay bật (vd: đèn):</small>
+                    <div id="autoRelayList4" class="row mt-1"><div class="col-12 text-muted small">Đang tải...</div></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeAutomationModal()">Hủy</button>
+                <button type="button" class="btn btn-warning" onclick="saveAutomationSettings()">
+                    <i class="fas fa-save mr-1"></i>Lưu kịch bản
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock content %}
 
 {% block javascripts %}
@@ -704,12 +928,17 @@ function toggleUnitField() {
 }
 
 function toggleRelay(deviceId) {
+    // Đọc trạng thái checkbox NGAY LÚC user vừa click (đây là ý muốn của user)
+    const checkbox = document.getElementById(`relay-${deviceId}`);
+    const desiredState = checkbox ? checkbox.checked : null;
+
     fetch(`/smart-home/toggle/${deviceId}/`, {
         method: 'POST',
         headers: {
             'X-CSRFToken': '{{ csrf_token }}',
             'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ state: desiredState }),
     })
     .then(response => response.json())
     .then(data => {
@@ -1210,9 +1439,14 @@ function updateSensorFromWs(deviceCode, value, timeStr) {
     });
     
     if (valueEl) {
-        // Check if motion sensor
+        const isBinaryOne = (value === '1' || value === 1 || value === '1.0' || value === 1.0);
+        // Check sensor type by card class
         if (card.classList.contains('motion')) {
-            valueEl.textContent = (value === '1' || value === 1) ? 'Có chuyển động' : 'Không chuyển động';
+            valueEl.textContent = isBinaryOne ? 'Có chuyển động' : 'Không chuyển động';
+        } else if (card.classList.contains('fire')) {
+            valueEl.innerHTML = isBinaryOne
+                ? '<span class="text-danger">⚠ Có lửa!</span>'
+                : '<span class="text-success">Bình thường</span>';
         } else {
             valueEl.textContent = value;
         }
@@ -1242,5 +1476,209 @@ function toggleRelayWs(deviceCode, newStatus) {
         }));
     }
 }
+
+// ===================== AUTOMATION SETTINGS =====================
+function openAutomationModal() {
+    fetch('{% url "get_automation_settings" %}')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const s = data.settings;
+
+            document.getElementById('autoIsActive').checked = s.is_active;
+
+            ['cond1Sensor', 'cond2Sensor', 'cond3Sensor', 'cond4Sensor'].forEach(id => {
+                const sel = document.getElementById(id);
+                sel.innerHTML = '<option value="">-- Chọn cảm biến --</option>' +
+                    data.sensors.map(x => `<option value="${x.code}">${x.name} (${x.code}) ${x.unit}</option>`).join('');
+            });
+
+            document.getElementById('cond1Enabled').checked = s.cond1_enabled;
+            document.getElementById('cond1Sensor').value  = s.cond1_sensor;
+            document.getElementById('cond1Op').value      = s.cond1_op;
+            document.getElementById('cond1Value').value   = s.cond1_value;
+            document.getElementById('cond2Enabled').checked = s.cond2_enabled;
+            document.getElementById('cond2Sensor').value  = s.cond2_sensor;
+            document.getElementById('cond2Op').value      = s.cond2_op;
+            document.getElementById('cond2Value').value   = s.cond2_value;
+            document.getElementById('cond3Enabled').checked = s.cond3_enabled;
+            document.getElementById('cond3Sensor').value  = s.cond3_sensor;
+            document.getElementById('cond3Op').value      = s.cond3_op;
+            document.getElementById('cond3Value').value   = s.cond3_value;
+            document.getElementById('cond4Enabled').checked = s.cond4_enabled;
+            document.getElementById('cond4Sensor').value  = s.cond4_sensor;
+            document.getElementById('cond4Op').value      = s.cond4_op;
+            document.getElementById('cond4Value').value   = s.cond4_value;
+
+            function buildRelayCheckboxes(containerId, codes_str) {
+                const activeCodes = (codes_str || '').split(',').map(c => c.trim()).filter(Boolean);
+                document.getElementById(containerId).innerHTML = data.relays.length
+                    ? data.relays.map(r => `
+                        <div class="col-6 col-md-4">
+                            <div class="custom-control custom-switch">
+                                <input class="custom-control-input" type="checkbox"
+                                       id="${containerId}_${r.code}" value="${r.code}"
+                                       ${activeCodes.includes(r.code) ? 'checked' : ''}>
+                                <label class="custom-control-label small" for="${containerId}_${r.code}">
+                                    ${r.name} <small class="text-muted">(${r.code})</small>
+                                </label>
+                            </div>
+                        </div>`).join('')
+                    : '<div class="col-12 text-muted small">Chưa có relay nào.</div>';
+            }
+            buildRelayCheckboxes('autoRelayList1', s.cond1_action_codes);
+            buildRelayCheckboxes('autoRelayList2', s.cond2_action_codes);
+            buildRelayCheckboxes('autoRelayList3', s.cond3_action_codes);
+            buildRelayCheckboxes('autoRelayList4', s.cond4_action_codes);
+
+            // Mở modal dùng Bootstrap 4 native (không cần jQuery)
+            const modalEl = document.getElementById('automationModal');
+            modalEl.classList.add('show');
+            modalEl.style.display = 'block';
+            modalEl.style.paddingRight = '17px';
+            document.body.classList.add('modal-open');
+            // Backdrop
+            let backdrop = document.querySelector('.modal-backdrop');
+            if (!backdrop) {
+                backdrop = document.createElement('div');
+                backdrop.className = 'modal-backdrop fade show';
+                document.body.appendChild(backdrop);
+            }
+        });
+}
+
+function getCheckedRelays(containerId) {
+    return Array.from(
+        document.querySelectorAll(`#${containerId} input[type=checkbox]:checked`)
+    ).map(el => el.value).join(',');
+}
+
+function saveAutomationSettings() {
+    const payload = {
+        is_active:     document.getElementById('autoIsActive').checked,
+        cond1_enabled: document.getElementById('cond1Enabled').checked,
+        cond1_sensor:  document.getElementById('cond1Sensor').value,
+        cond1_op:      document.getElementById('cond1Op').value,
+        cond1_value:   parseFloat(document.getElementById('cond1Value').value) || 0,
+        cond1_action_codes: getCheckedRelays('autoRelayList1'),
+        cond2_enabled: document.getElementById('cond2Enabled').checked,
+        cond2_sensor:  document.getElementById('cond2Sensor').value,
+        cond2_op:      document.getElementById('cond2Op').value,
+        cond2_value:   parseFloat(document.getElementById('cond2Value').value) || 0,
+        cond2_action_codes: getCheckedRelays('autoRelayList2'),
+        cond3_enabled: document.getElementById('cond3Enabled').checked,
+        cond3_sensor:  document.getElementById('cond3Sensor').value,
+        cond3_op:      document.getElementById('cond3Op').value,
+        cond3_value:   parseFloat(document.getElementById('cond3Value').value) || 0,
+        cond3_action_codes: getCheckedRelays('autoRelayList3'),
+        cond4_enabled: document.getElementById('cond4Enabled').checked,
+        cond4_sensor:  document.getElementById('cond4Sensor').value,
+        cond4_op:      document.getElementById('cond4Op').value,
+        cond4_value:   parseFloat(document.getElementById('cond4Value').value) || 0,
+        cond4_action_codes: getCheckedRelays('autoRelayList4'),
+    };
+
+    fetch('{% url "save_automation_settings" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCsrfToken(),
+        },
+        body: JSON.stringify(payload),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            closeAutomationModal();
+            alert('✅ Đã lưu kịch bản tự động!');
+        } else {
+            alert('❌ Lỗi: ' + (data.error || 'Không xác định'));
+        }
+    });
+}
+
+function closeAutomationModal() {
+    const modalEl = document.getElementById('automationModal');
+    modalEl.classList.remove('show');
+    modalEl.style.display = 'none';
+    document.body.classList.remove('modal-open');
+    const backdrop = document.querySelector('.modal-backdrop');
+    if (backdrop) backdrop.remove();
+}
+
+function getCsrfToken() {
+    const match = document.cookie.match(/(^|;\s*)csrftoken=([^;]*)/);
+    return match ? decodeURIComponent(match[2]) : '';
+}
+
+// ── Camera WebSocket (ws/camera/) ──────────────────────────
+(function() {
+    const camCanvas  = document.getElementById('dashCamCanvas');
+    const camCtx     = camCanvas ? camCanvas.getContext('2d') : null;
+    const camStatus  = document.getElementById('dashCamStatus');
+    const camFps     = document.getElementById('dashCamFps');
+    const camWsState = document.getElementById('dashCamWsState');
+    if (!camCanvas || !camCtx) return;
+
+    // Cooldown tránh spam notyf
+    const camNotifCooldown = {};
+    let camWs = null;
+
+    function connectCamWS() {
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        camWs = new WebSocket(proto + '//' + window.location.host + '/ws/camera/');
+
+
+
+        camWs.onmessage = (e) => {
+            const data = JSON.parse(e.data);
+            if (data.type !== 'frame' || !data.image) return;
+
+            const img = new Image();
+            img.onload = () => {
+                if (camCanvas.width !== img.width)   camCanvas.width  = img.width;
+                if (camCanvas.height !== img.height) camCanvas.height = img.height;
+                camCtx.drawImage(img, 0, 0);
+
+                // Cập nhật badge trạng thái
+                if (camStatus) {
+                    camStatus.style.background = 'rgba(40,167,69,.9)';
+                    camStatus.style.color = '#fff';
+                    camStatus.innerHTML = '<i class="fas fa-circle mr-1"></i>Camera';
+                }
+                if (camFps) camFps.textContent = 'FPS: ' + (data.fps ?? '--');
+            };
+            img.src = 'data:image/jpeg;base64,' + data.image;
+
+            // Thông báo khi nhận diện khuôn mặt
+            if (data.recognized && data.recognized.length > 0) {
+                data.recognized.forEach(r => {
+                    const now = Date.now();
+                    if (!camNotifCooldown[r.user_code] || now - camNotifCooldown[r.user_code] > 10000) {
+                        camNotifCooldown[r.user_code] = now;
+                        if (typeof notyf !== 'undefined') {
+                            notyf.success('✅ Camera: ' + r.name + ' (' + (r.confidence * 100).toFixed(1) + '%)');
+                        }
+                    }
+                });
+            }
+        };
+
+        camWs.onclose = () => {
+            if (camStatus) {
+                camStatus.style.background = 'rgba(255,193,7,.9)';
+                camStatus.style.color = '#000';
+                camStatus.innerHTML = '<i class="fas fa-circle-notch fa-spin mr-1"></i>Đang kết nối lại...';
+            }
+            if (camWsState) camWsState.textContent = '';
+            setTimeout(connectCamWS, 5000);
+        };
+
+        camWs.onerror = () => {};
+    }
+
+    // Kết nối sau 1s để không block dashboard load
+    setTimeout(connectCamWS, 1000);
+})();
 </script>
 {% endblock javascripts %}

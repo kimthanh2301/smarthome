@@ -39,6 +39,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'sslserver',  # HTTPS server
+    'rest_framework',
+    'rest_framework.authtoken',   # Token-based auth cho Flutter
     'app',  # Enable the inner app
     'customers',
     'devices',  # Smart home devices
@@ -87,6 +89,8 @@ CHANNEL_LAYERS = {
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
         'CONFIG': {
             'hosts': [('127.0.0.1', 6379)],
+            'capacity': 5,          # giữ tối đa 5 frame trong queue mỗi channel
+            'expiry': 1,            # frame cũ hơn 1s tự xóa
         },
     },
 }
@@ -149,3 +153,27 @@ STATICFILES_DIRS = (
 )
 #############################################################
 #############################################################
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{asctime} [{levelname}] {name}: {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'mqtt': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

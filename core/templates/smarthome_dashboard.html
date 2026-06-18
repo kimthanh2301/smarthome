@@ -91,6 +91,9 @@
             </p>
         </div>
         <div class="btn-group">
+            <button class="btn btn-sm btn-warning me-2" onclick="openAutomationModal()">
+                <i class="fas fa-robot me-1"></i> Kịch bản tự động
+            </button>
             <a href="{% url 'smart_home' %}" class="btn btn-sm btn-outline-primary">
                 <i class="fas fa-cog me-1"></i> Quản lý thiết bị
             </a>
@@ -187,6 +190,127 @@
             </div>
         </div>
     </div>
+
+<!-- ======== AUTOMATION SETTINGS MODAL ======== -->
+<div class="modal fade" id="automationModal" tabindex="-1" aria-labelledby="automationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="automationModalLabel">
+                    <i class="fas fa-robot me-2 text-warning"></i>Kịch bản tự động
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+
+                <!-- Kích hoạt -->
+                <div class="d-flex align-items-center mb-4 p-3 rounded border">
+                    <div class="flex-grow-1">
+                        <strong>Kích hoạt kịch bản</strong>
+                        <p class="mb-0 text-muted small">Khi điều kiện thỏa → tự động bật các relay đã chọn</p>
+                    </div>
+                    <div class="form-check form-switch ms-3">
+                        <input class="form-check-input" type="checkbox" id="autoIsActive" style="width:3em; height:1.5em;">
+                    </div>
+                </div>
+
+                <!-- Điều kiện -->
+                <h6 class="fw-bold mb-3"><i class="fas fa-filter me-2 text-primary"></i>Điều kiện kích hoạt</h6>
+
+                <!-- Condition 1 -->
+                <div class="card mb-3 border-primary border-opacity-25">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2">Điều kiện 1</span>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="cond1Enabled">
+                                <label class="form-check-label small" for="cond1Enabled">Bật</label>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-5">
+                                <select class="form-select form-select-sm" id="cond1Sensor">
+                                    <option value="">-- Chọn cảm biến --</option>
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-select form-select-sm" id="cond1Op">
+                                    <option value="gt">&gt;</option>
+                                    <option value="gte">&gt;=</option>
+                                    <option value="lt">&lt;</option>
+                                    <option value="lte">&lt;=</option>
+                                    <option value="eq">==</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control form-control-sm" id="cond1Value" placeholder="Ngưỡng" step="any">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operator giữa 2 điều kiện -->
+                <div class="text-center mb-3">
+                    <div class="btn-group" role="group">
+                        <input type="radio" class="btn-check" name="condOp" id="condOpAny" value="ANY" checked>
+                        <label class="btn btn-outline-warning btn-sm" for="condOpAny">
+                            <i class="fas fa-circle-half-stroke me-1"></i>Bất kỳ (OR)
+                        </label>
+                        <input type="radio" class="btn-check" name="condOp" id="condOpAll" value="ALL">
+                        <label class="btn btn-outline-info btn-sm" for="condOpAll">
+                            <i class="fas fa-circle-check me-1"></i>Tất cả (AND)
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Condition 2 -->
+                <div class="card mb-4 border-primary border-opacity-25">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="badge bg-primary me-2">Điều kiện 2</span>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="cond2Enabled">
+                                <label class="form-check-label small" for="cond2Enabled">Bật</label>
+                            </div>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-5">
+                                <select class="form-select form-select-sm" id="cond2Sensor">
+                                    <option value="">-- Chọn cảm biến --</option>
+                                </select>
+                            </div>
+                            <div class="col-3">
+                                <select class="form-select form-select-sm" id="cond2Op">
+                                    <option value="gt">&gt;</option>
+                                    <option value="gte">&gt;=</option>
+                                    <option value="lt">&lt;</option>
+                                    <option value="lte">&lt;=</option>
+                                    <option value="eq">==</option>
+                                </select>
+                            </div>
+                            <div class="col-4">
+                                <input type="number" class="form-control form-control-sm" id="cond2Value" placeholder="Ngưỡng" step="any">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hành động -->
+                <h6 class="fw-bold mb-3"><i class="fas fa-bolt me-2 text-warning"></i>Hành động: Bật các relay</h6>
+                <div id="autoRelayList" class="row g-2">
+                    <div class="col-12 text-muted small">Đang tải...</div>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-warning" onclick="saveAutomationSettings()">
+                    <i class="fas fa-save me-1"></i>Lưu kịch bản
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 </main>
 
@@ -474,6 +598,113 @@
                 }
             })
             .catch(err => console.error('Failed to load recognitions:', err));
+    }
+
+    // ===================== AUTOMATION SETTINGS =====================
+    let _autoSensors = [];
+    let _autoRelays  = [];
+
+    function openAutomationModal() {
+        fetch('{% url "get_automation_settings" %}')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) return;
+                const s = data.settings;
+                _autoSensors = data.sensors;
+                _autoRelays  = data.relays;
+
+                // Toggle kích hoạt
+                document.getElementById('autoIsActive').checked = s.is_active;
+
+                // Điền options cảm biến
+                ['cond1Sensor', 'cond2Sensor'].forEach(id => {
+                    const sel = document.getElementById(id);
+                    sel.innerHTML = '<option value="">-- Chọn cảm biến --</option>' +
+                        _autoSensors.map(s => `<option value="${s.code}">${s.name} (${s.code}) ${s.unit}</option>`).join('');
+                });
+
+                // Điều kiện 1
+                document.getElementById('cond1Enabled').checked = s.cond1_enabled;
+                document.getElementById('cond1Sensor').value  = s.cond1_sensor;
+                document.getElementById('cond1Op').value      = s.cond1_op;
+                document.getElementById('cond1Value').value   = s.cond1_value;
+
+                // Điều kiện 2
+                document.getElementById('cond2Enabled').checked = s.cond2_enabled;
+                document.getElementById('cond2Sensor').value  = s.cond2_sensor;
+                document.getElementById('cond2Op').value      = s.cond2_op;
+                document.getElementById('cond2Value').value   = s.cond2_value;
+
+                // Operator
+                const condOp = s.condition_op === 'ALL' ? 'condOpAll' : 'condOpAny';
+                document.getElementById(condOp).checked = true;
+
+                // Relay checkboxes
+                const activeCodes = s.action_device_codes.split(',').map(c => c.trim()).filter(Boolean);
+                document.getElementById('autoRelayList').innerHTML = _autoRelays.length
+                    ? _autoRelays.map(r => `
+                        <div class="col-6 col-md-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input relay-action-check" type="checkbox"
+                                       id="autoRelay_${r.code}" value="${r.code}"
+                                       ${activeCodes.includes(r.code) ? 'checked' : ''}>
+                                <label class="form-check-label" for="autoRelay_${r.code}">
+                                    ${r.name} <small class="text-muted">(${r.code})</small>
+                                </label>
+                            </div>
+                        </div>`).join('')
+                    : '<div class="col-12 text-muted small">Chưa có relay nào.</div>';
+
+                new bootstrap.Modal(document.getElementById('automationModal')).show();
+            });
+    }
+
+    function saveAutomationSettings() {
+        const actionCodes = Array.from(
+            document.querySelectorAll('.relay-action-check:checked')
+        ).map(el => el.value).join(',');
+
+        const payload = {
+            is_active:     document.getElementById('autoIsActive').checked,
+            cond1_enabled: document.getElementById('cond1Enabled').checked,
+            cond1_sensor:  document.getElementById('cond1Sensor').value,
+            cond1_op:      document.getElementById('cond1Op').value,
+            cond1_value:   parseFloat(document.getElementById('cond1Value').value) || 0,
+            cond2_enabled: document.getElementById('cond2Enabled').checked,
+            cond2_sensor:  document.getElementById('cond2Sensor').value,
+            cond2_op:      document.getElementById('cond2Op').value,
+            cond2_value:   parseFloat(document.getElementById('cond2Value').value) || 0,
+            condition_op:  document.querySelector('input[name="condOp"]:checked').value,
+            action_device_codes: actionCodes,
+        };
+
+        fetch('{% url "save_automation_settings" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken'),
+            },
+            body: JSON.stringify(payload),
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('automationModal')).hide();
+                showNotification('Đã lưu kịch bản tự động!', 'success');
+            } else {
+                showNotification('Lỗi: ' + (data.error || 'Không xác định'), 'error');
+            }
+        });
+    }
+
+    function getCookie(name) {
+        const match = document.cookie.match(new RegExp('(^|;\\s*)' + name + '=([^;]*)'));
+        return match ? decodeURIComponent(match[2]) : '';
+    }
+
+    // Tự mở modal nếu URL có #automation
+    if (window.location.hash === '#automation') {
+        window.addEventListener('load', () => openAutomationModal());
     }
 </script>
 {% endblock javascripts %}

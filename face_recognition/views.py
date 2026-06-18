@@ -5,7 +5,7 @@ Face Recognition Views
 
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse, StreamingHttpResponse
+from django.http import JsonResponse, StreamingHttpResponse, HttpResponse
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.utils import timezone
@@ -474,3 +474,66 @@ def esp32_capture_frame(request):
             'success': False,
             'error': str(e)
         })
+
+
+# ============================================================
+# MQTT Camera Stream views
+# ============================================================
+
+@login_required(login_url="/login/")
+def mqtt_cam_dashboard(request):
+    """Dashboard xem camera ESP32 qua MQTT với nhận diện khuôn mặt"""
+    from customers.models import Profile
+    from .models import FaceUser, AttendanceLog
+
+    profile = Profile.objects.filter(user=request.user).first()
+    api_key = profile.api_key if profile else ''
+
+    face_users = FaceUser.objects.filter(owner=request.user, is_active=True)
+
+    today = timezone.now().date()
+    today_logs = AttendanceLog.objects.filter(
+        face_user__owner=request.user,
+        timestamp__date=today
+    ).select_related('face_user').order_by('-timestamp')[:20]
+
+    context = {
+        'segment': 'mqtt_cam',
+        'api_key': api_key,
+        'face_users': face_users,
+        'today_logs': today_logs,
+    }
+    return render(request, 'face_recognition/mqtt_cam_dashboard.html', context)
+
+
+@login_required(login_url="/login/")
+def mqtt_cam_feed(request):
+    """MJPEG stream từ MQTT camera + nhận diện khuôn mặt"""
+    from .camera_stream import generate_mqtt_mjpeg_stream
+    from customers.models import Profile
+
+    profile = Profile.objects.filter(user=request.user).first()
+    if not profile or not profile.api_key:
+        return HttpResponse("API key not found", status=403)
+
+    with_recognition = request.GET.get('recognition', 'true').lower() == 'true'
+
+    return StreamingHttpResponse(
+        generate_mqtt_mjpeg_stream(profile.api_key, user=request.user,
+                                   with_recognition=with_recognition),
+        content_type='multipart/x-mixed-replace; boundary=frame'
+    )
+
+
+@login_required(login_url="/login/")
+def mqtt_cam_status(request):
+    """Trạng thái MQTT camera"""
+    from .camera_stream import MQTTCameraStream
+    from customers.models import Profile
+
+    profile = Profile.objects.filter(user=request.user).first()
+    if not profile or not profile.api_key:
+        return JsonResponse({'success': False, 'error': 'API key not found'})
+
+    camera = MQTTCameraStream.get_instance(profile.api_key)
+    return JsonResponse({'success': True, 'status': camera.get_status()})

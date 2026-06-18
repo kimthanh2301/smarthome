@@ -19,6 +19,8 @@ urlpatterns = [
     path('smart-home/edit/<int:device_id>/', views.edit_device, name='edit_device'),
     path('smart-home/device/<int:device_id>/', views.get_device_info, name='get_device_info'),
     path('smart-home/chart-data/', views.get_chart_data, name='get_chart_data'),
+    path('smart-home/automation/', views.get_automation_settings, name='get_automation_settings'),
+    path('smart-home/automation/save/', views.save_automation_settings, name='save_automation_settings'),
 
     # Trang giới thiệu đồ án
     path('about/', views.about_page, name='about'),

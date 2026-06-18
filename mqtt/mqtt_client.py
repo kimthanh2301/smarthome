@@ -7,7 +7,7 @@ import paho.mqtt.client as mqtt
 
 logger = logging.getLogger(__name__)
 
-MQTT_BROKER = '103.252.136.205'
+MQTT_BROKER = '103.252.136.76'
 MQTT_PORT = 1883
 MQTT_KEEPALIVE = 60
 MQTT_USERNAME = None
@@ -40,7 +40,9 @@ class MQTTClient:
     
     def _round_sensor_value(self, value, decimals=1):
         try:
-            return round(float(value), decimals)
+            rounded = round(float(value), decimals)
+            # Trả về int nếu là số nguyên (PIR=1.0→1, Fire=1.0→1)
+            return int(rounded) if rounded == int(rounded) else rounded
         except (ValueError, TypeError):
             return value
     
@@ -159,12 +161,19 @@ class MQTTClient:
             
             value = data.get('value')
             status = data.get('status')
-            
-            if status is not None and device.device_type == Device.TYPE_RELAY:
-                is_on = str(status).lower() in ('on', '1', 'true')
-                device.value = '1' if is_on else '0'
-                device.save()
-                self._send_ws_device_update(user.id, device_code, is_on, device.name)
+
+            # Relay: ESP32 gửi {"value":"on","status":"on"} hoặc chỉ {"status":"on"}
+            # Ưu tiên field status, fallback sang value nếu device là relay
+            relay_raw = status if status is not None else (value if device.device_type == Device.TYPE_RELAY else None)
+
+            if relay_raw is not None and device.device_type == Device.TYPE_RELAY:
+                is_on = str(relay_raw).lower() in ('on', '1', 'true')
+                new_val = '1' if is_on else '0'
+                if device.value != new_val:  # chỉ lưu + bắn WS khi thực sự thay đổi
+                    device.value = new_val
+                    device.save()
+                    self._send_ws_device_update(user.id, device_code, is_on, device.name)
+                    logger.info(f"[Relay] {device_code} ({device.name}): {'BẬT' if is_on else 'TẮT'} (hardware sync)")
             
             if device.device_type == Device.TYPE_SENSOR and value is not None:
                 from django.utils import timezone
@@ -181,23 +190,101 @@ class MQTTClient:
                     )
                 
                 self._send_ws_sensor_update(user.id, device_code, rounded_value, device.name, device.unit)
+                self._check_automation(user)
                     
         except Exception as e:
             logger.error(f"Error in _handle_receiver: {e}")
     
+    def _check_automation(self, user):
+        """Kiểm tra kịch bản tự động và thực thi nếu điều kiện thỏa"""
+        try:
+            from app.models import AutomationSettings
+            from devices.models import Device
+            from customers.models import Profile
+
+            settings = AutomationSettings.objects.filter(user=user, is_active=True).first()
+            if not settings:
+                logger.debug(f"[Automation] Bỏ qua: is_active=False hoặc chưa cài đặt cho {user.username}")
+                return
+
+            logger.debug(f"[Automation] Bắt đầu kiểm tra cho user={user.username}")
+
+            OP_MAP = {
+                'gt':  lambda v, t: v > t,
+                'gte': lambda v, t: v >= t,
+                'lt':  lambda v, t: v < t,
+                'lte': lambda v, t: v <= t,
+                'eq':  lambda v, t: v == t,
+            }
+
+            def eval_condition(sensor_code, op, threshold, enabled):
+                if not enabled or not sensor_code:
+                    return None
+                device = Device.objects.filter(
+                    user=user, device_code=sensor_code, device_type=Device.TYPE_SENSOR
+                ).first()
+                if not device:
+                    logger.warning(f"[Automation] Không tìm thấy sensor {sensor_code}")
+                    return None
+                try:
+                    val = float(device.value)
+                except (ValueError, TypeError):
+                    logger.warning(f"[Automation] Giá trị không hợp lệ: {device.value!r}")
+                    return None
+                fn = OP_MAP.get(op)
+                result = fn(val, threshold) if fn else None
+                logger.info(f"[Automation] Cảm biến {sensor_code}: {val} {op} {threshold} → {result}")
+                return result
+
+            # Lấy API key của user
+            profile = Profile.objects.filter(user=user).first()
+            if not profile:
+                return
+            api_key = profile.api_key
+
+            def trigger_relays(codes_str, label):
+                for code in [c.strip() for c in codes_str.split(',') if c.strip()]:
+                    device = Device.objects.filter(
+                        user=user, device_code=code, device_type=Device.TYPE_RELAY
+                    ).first()
+                    if device:
+                        # Luôn gửi lệnh bật (không check is_on để đảm bảo relay thực tế được bật)
+                        self.control_device(api_key, code, 'on')
+                        device.value = '1'
+                        device.save()
+                        self._send_ws_device_update(user.id, code, True, device.name)
+                        logger.info(f"[Automation] {label} → Bật relay {code} ({device.name})")
+
+            # Mỗi điều kiện độc lập - chỉ bật relay khi điều kiện đúng, sai thì bỏ qua
+            cond_defs = [
+                (settings.cond1_sensor, settings.cond1_op, settings.cond1_value, settings.cond1_enabled, settings.cond1_action_codes, 'Cond1-Gas'),
+                (settings.cond2_sensor, settings.cond2_op, settings.cond2_value, settings.cond2_enabled, settings.cond2_action_codes, 'Cond2-Fire'),
+                (settings.cond3_sensor, settings.cond3_op, settings.cond3_value, settings.cond3_enabled, settings.cond3_action_codes, 'Cond3-Temp'),
+                (settings.cond4_sensor, settings.cond4_op, settings.cond4_value, settings.cond4_enabled, settings.cond4_action_codes, 'Cond4-PIR'),
+            ]
+            for sensor_code, op, threshold, enabled, action_codes, label in cond_defs:
+                result = eval_condition(sensor_code, op, threshold, enabled)
+                if result is True:
+                    trigger_relays(action_codes, label)
+
+        except Exception as e:
+            logger.error(f"Error in _check_automation: {e}")
+
     def _send_ws_device_update(self, user_id, device_code, status, name=''):
         try:
             from app.consumers import send_device_update_to_websocket
             send_device_update_to_websocket(user_id, device_code, status, name)
+            logger.debug(f"[WS] Gửi device_update: {device_code} → {'ON' if status else 'OFF'}")
         except Exception as e:
-            logger.error(f"Error sending WS device update: {e}")
+            logger.error(f"[WS] Lỗi gửi device_update {device_code}: {e}")
     
     def _send_ws_sensor_update(self, user_id, device_code, value, name='', unit=''):
         try:
             from app.consumers import send_sensor_update_to_websocket
             send_sensor_update_to_websocket(user_id, device_code, value, name, unit)
+            logger.debug(f"[WS] Gửi sensor_update: {device_code} = {value} {unit}")
         except Exception as e:
-            logger.error(f"Error sending WS sensor update: {e}")
+            logger.error(f"[WS] Lỗi gửi sensor_update {device_code}: {e}")
     
     def _handle_face_event(self, user, data):
         try:

@@ -10,7 +10,7 @@
  * - Quạt: Relay=18, Button=15, Code=v3
  * 
  * SENSOR:
- * - AHT20: SDA=5, SCL=4 (Nhiệt độ v7, Độ ẩm v6)
+ * - SHT30: SDA=5, SCL=4 (Nhiệt độ v7, Độ ẩm v6)
  * - Gas:   GPIO32 (Analog), Code=v5
  * - Flame: GPIO33 (Digital), Code=v4
  * - PIR:   GPIO12 (Digital)
@@ -22,18 +22,18 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 #include <Wire.h>
-#include <AHT20.h>
+#include <Adafruit_SHT31.h>
 
 // ==================== WIFI ====================
 const char* WIFI_SSID = "doantotnghiep";
 const char* WIFI_PASSWORD = "123456789";
 
 // ==================== MQTT ====================
-const char* MQTT_BROKER = "103.252.136.205";
+const char* MQTT_BROKER = "103.252.136.76";
 const int MQTT_PORT = 1883;
 const char* API_KEY = "78aad22403acfc3e2fe4485532b2a0ca7201f3f585eb6c3a99457305b90075ca";
-const char* MQTT_USER = "78aad22403acfc3e2fe4485532b2a0ca7201f3f585eb6c3a99457305b90075ca";  // API_KEY làm username
-const char* MQTT_PASS = "";  // Password rỗng
+const char* MQTT_USER = "";  // Không cần username (anonymous)
+const char* MQTT_PASS = "";  // Không cần password
 
 // ==================== DEVICE CODES ====================
 const char* CODE_LIGHT = "v17";   // Đèn
@@ -65,7 +65,7 @@ const char* CODE_PIR = "v1";      // Chuyển động (PIR)
 // ==================== BIẾN ====================
 WiFiClient espClient;
 PubSubClient mqtt(espClient);
-AHT20 aht20;
+Adafruit_SHT31 sht30 = Adafruit_SHT31();
 
 // Trạng thái relay
 bool lightState = false;
@@ -250,8 +250,8 @@ void connectMQTT() {
         
         String clientId = "ESP-pcthuoc-" + String(random(0xffff), HEX);
         
-        // Kết nối với username = API_KEY, password = ""
-        if (mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS)) {
+        // Kết nối anonymous (không cần user/pass)
+        if (mqtt.connect(clientId.c_str())) {
             Serial.println("✅ OK!");
             
             // Subscribe điều khiển relay
@@ -306,14 +306,17 @@ void readButtons() {
 void readAndSendSensors() {
     Serial.println("\n📊 Đọc sensor...");
     
-    // AHT20 - Nhiệt độ & Độ ẩm
-    float temp = aht20.getTemperature();
-    float humid = aht20.getHumidity();
-    
-    sendSensorValue(CODE_TEMP, temp);
-    sendSensorValue(CODE_HUMID, humid);
-    Serial.printf("   🌡️ Nhiệt độ: %.1f°C\n", temp);
-    Serial.printf("   💧 Độ ẩm: %.1f%%\n", humid);
+    // SHT30 - Nhiệt độ & Độ ẩm
+    float temp = sht30.readTemperature();
+    float humid = sht30.readHumidity();
+    if (!isnan(temp) && !isnan(humid)) {
+        sendSensorValue(CODE_TEMP, temp);
+        sendSensorValue(CODE_HUMID, humid);
+        Serial.printf("   🌡️ Nhiệt độ: %.1f°C\n", temp);
+        Serial.printf("   💧 Độ ẩm: %.1f%%\n", humid);
+    } else {
+        Serial.println("   ⚠️ SHT30: Đọc thất bại!");
+    }
     
     // MQ-2 Gas
     int gasRaw = analogRead(GAS_PIN);
@@ -396,12 +399,12 @@ void setup() {
     pinMode(FLAME_PIN, INPUT);
     pinMode(PIR_PIN, INPUT);
     
-    // AHT20
+    // SHT30
     Wire.begin(SDA_PIN, SCL_PIN);
-    if (aht20.begin() == false) {
-        Serial.println("⚠️ AHT20 không tìm thấy!");
+    if (!sht30.begin(0x44)) {
+        Serial.println("⚠️ SHT30 không tìm thấy!");
     } else {
-        Serial.println("✅ AHT20 OK!");
+        Serial.println("✅ SHT30 OK!");
     }
     
     // WiFi
